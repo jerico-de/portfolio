@@ -100,11 +100,11 @@ typeLoop();
 // ── Stack filter buttons ───────────────────────
 const categoryMap = {
   stackAll:      null,
-  stackFrontend: ['HTML5', 'CSS3', 'Bootstrap', 'JavaScript', 'React', 'JQuery'],
-  stackBackend:  ['Node.js', 'Express', 'Java', 'JavaScript'],
+  stackFrontend: ['HTML5', 'CSS3', 'Bootstrap', 'JavaScript', 'React', 'JQuery', 'Tailwind', 'TypeScript'],
+  stackBackend:  ['Node.js', 'Express', 'Java', 'JavaScript', 'TypeScript', 'Python'],
   stackMobile:   ['AndroidStudio', 'Kotlin', 'Compose'],
   stackDatabase: ['MySQL', 'MongoDB', 'PostgreSQL'],
-  stackTools:    ['Netbeans', 'VSCode', 'Figma', 'Github', 'Wordpress', 'Netlify', 'AmazonWebServices', 'AWS', 'Postman', 'Supabase', 'Git', 'Vercel', 'Firebase', 'Docker'],
+  stackTools:    ['Netbeans', 'VSCode', 'Figma', 'Github', 'Wordpress', 'Netlify', 'AmazonWebServices', 'Postman', 'Supabase', 'Git', 'Vercel', 'Firebase', 'Docker'],
 };
 
 const filterBtns = document.querySelectorAll('.stack-filter button');
@@ -137,10 +137,6 @@ function assignRevealClasses() {
     el.classList.add(`delay-${(i % 6) + 1}`);
   });
   document.querySelectorAll('.about-text p').forEach((el, i) => {
-    el.classList.add('reveal-up');
-    el.classList.add(`delay-${(i % 6) + 1}`);
-  });
-  document.querySelectorAll('.project-card').forEach((el, i) => {
     el.classList.add('reveal-up');
     el.classList.add(`delay-${(i % 6) + 1}`);
   });
@@ -398,3 +394,99 @@ window.addEventListener('click', e => {
   const cvModal = document.getElementById('cvModal');
   if (e.target === cvModal) closeCVModal();
 });
+
+// ── Horizontal project slider (scroll-driven) + tracker ──
+(function () {
+  const section = document.getElementById('projects');
+  const inner   = section && section.querySelector('.section-inner');
+  const list    = section && section.querySelector('.projects-list');
+  const label   = section && section.querySelector('.section-label');
+  const cards   = list ? [...list.querySelectorAll('.project-card')] : [];
+  if (cards.length < 2) return;
+
+  const STICKY_TOP = 60;   // must match top: 60px on .section-inner
+  const GAP        = '1.5rem'; // must match .projects-list gap
+  const n = cards.length;
+  const small = window.matchMedia('(max-width: 600px)').matches;
+
+  // ── Tracker (segmented progress bar with labels) ──
+  const tracker = document.createElement('div');
+  tracker.style.cssText = 'display:flex;gap:0.8rem;margin-top:1.8rem;';
+
+  const segs = cards.map((card, i) => {
+    const title = card.querySelector('.project-title').textContent;
+    const num   = String(i + 1).padStart(2, '0');
+
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.title = title;
+    b.style.cssText = 'flex:1;min-width:0;background:none;border:0;padding:0.5rem 0 0;text-align:left;';
+
+    const bar  = document.createElement('span');
+    bar.style.cssText = 'display:block;height:3px;background:var(--border);border-radius:2px;overflow:hidden;';
+    const fill = document.createElement('span');
+    fill.style.cssText = 'display:block;height:100%;width:0;background:var(--accent);transition:width 0.4s ease;';
+    bar.appendChild(fill);
+
+    const text = document.createElement('span');
+    text.className = 'project-number';   // reuses existing mono label style
+    text.textContent = small ? num : `${num} · ${title}`;
+    text.style.cssText = 'display:block;margin-top:0.55rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color 0.3s ease;';
+
+    b.append(bar, text);
+    b.addEventListener('click', () => jumpTo(i));
+    tracker.appendChild(b);
+    return { fill, text };
+  });
+  inner.appendChild(tracker);
+
+  // ── Geometry ──
+  let natural = 0, total = 0;
+  function measure() {
+    const cs = getComputedStyle(section);
+    const padT = parseFloat(cs.paddingTop);
+    const padB = parseFloat(cs.paddingBottom);
+    const labelBlock = label.offsetHeight + parseFloat(getComputedStyle(label).marginBottom);
+    natural = padT + labelBlock;
+    total   = (n - 1) * window.innerHeight * 0.8;
+    section.style.height = (padT + padB + labelBlock + inner.offsetHeight + total) + 'px';
+  }
+
+  function update() {
+    const top = section.getBoundingClientRect().top;
+    const p = Math.min(Math.max((STICKY_TOP - top - natural) / total, 0), 1);
+    const k = p * (n - 1);
+    const active = Math.round(k);
+
+    cards.forEach((c, i) => {
+      const d = Math.min(Math.abs(i - k), 1);          // 0 = focused, 1 = away
+      c.style.transform = `translateX(calc(${-k} * (100% + ${GAP}))) scale(${1 - d * 0.05})`;
+      c.style.opacity = String(1 - d * 0.65);
+      c.style.pointerEvents = i === active ? '' : 'none';
+    });
+
+    segs.forEach((s, i) => {
+      s.fill.style.width = i <= active ? '100%' : '0';
+      s.text.style.color = i === active ? 'var(--accent)' : 'var(--text-faint)';
+    });
+  }
+
+  function jumpTo(i) {
+    const top = section.getBoundingClientRect().top;
+    const targetTop = STICKY_TOP - natural - (i / (n - 1)) * total;
+    window.scrollTo({ top: window.scrollY + top - targetTop, behavior: 'smooth' });
+  }
+
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      requestAnimationFrame(() => { update(); ticking = false; });
+      ticking = true;
+    }
+  }, { passive: true });
+  window.addEventListener('resize', () => { measure(); update(); });
+  window.addEventListener('load', () => { measure(); update(); });
+
+  measure();
+  update();
+})();
