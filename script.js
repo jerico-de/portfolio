@@ -104,7 +104,7 @@ const categoryMap = {
   stackBackend:  ['Node.js', 'Express', 'Java', 'JavaScript'],
   stackMobile:   ['AndroidStudio', 'Kotlin', 'Compose'],
   stackDatabase: ['MySQL', 'MongoDB', 'PostgreSQL'],
-  stackTools:    ['Netbeans', 'VSCode', 'Figma', 'Github', 'Wordpress', 'Netlify', 'AmazonWebServices', 'AWS', 'Postman', 'Supabase', 'Git', 'Vercel', 'Firebase'],
+  stackTools:    ['Netbeans', 'VSCode', 'Figma', 'Github', 'Wordpress', 'Netlify', 'AmazonWebServices', 'AWS', 'Postman', 'Supabase', 'Git', 'Vercel', 'Firebase', 'Docker'],
 };
 
 const filterBtns = document.querySelectorAll('.stack-filter button');
